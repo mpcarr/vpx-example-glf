@@ -1,7 +1,7 @@
 Const cGameName = "VPXExampleGLF"
 Const tnob = 5
 Dim gameTime: gameTime = 0
-Dim fso, stream, assertions, group, i, count, transport, monitorTransport, useMonitor, client, messages
+Dim fso, stream, assertions, group, i, count, transport, monitorTransport, useMonitor, client, messages, scenario, pluginName
 assertions = 0: useMonitor = False
 Set fso = CreateObject("Scripting.FileSystemObject")
 For Each group In Array("ball_seg", "p1_seg", "p2_seg", "p3_seg", "p4_seg")
@@ -14,6 +14,8 @@ Next
 Set stream = fso.OpenTextFile(WScript.Arguments(0))
 ExecuteGlobal stream.ReadAll
 stream.Close
+scenario = WScript.Arguments(1)
+glf_production_mode = (scenario = "production")
 ConfigureExampleBcp
 ConfigureGlfDevices
 Check glf_modes.Exists("base"), "base mode configured"
@@ -32,14 +34,27 @@ Check bcpDisplaySettings("width") = 1280 And bcpDisplaySettings("height") = 720,
 Check InStr(bcpLocalPathToProject, "godot\GMCDisplay") > 0, "project path configured"
 ConfigureExampleBcp
 Check bcpDisplaySettings.Count = 5, "configuration can be reapplied"
+Check glf_production_mode = (scenario = "production"), "configuration retains build mode"
+If scenario = "debug" Then bcpDebug = True
 Set client = CreateVpxBcpController()
 Check client.ApiVersion = 1, "standalone BCP available in table"
 Set transport = New NativeTransport
 Glf_ConnectToBCPMediaController Null
 Check useBcp, "GLF connects through native plugin"
 Check transport.Port = 5050, "project connection port"
-Check transport.Godot = bcpLocalPathToGodot, "Godot path forwarded"
-Check transport.Project = bcpLocalPathToProject, "project path forwarded"
+If scenario = "production" Then
+    Check pluginName = "GMC.Controller", "production selects GMC"
+    Check transport.Connection = "build", "production loads pack"
+    Check transport.Project = "VPXExampleGLF_gmc", "pack basename matches CGameName"
+ElseIf scenario = "debug" Then
+    Check pluginName = "BCP.Controller", "debug selects BCP"
+    Check transport.Connection = "debug", "debug attaches without launching"
+Else
+    Check pluginName = "BCP.Controller", "development selects BCP"
+    Check transport.Connection = "project", "development launches project"
+    Check transport.Godot = bcpLocalPathToGodot, "Godot path forwarded"
+    Check transport.Project = bcpLocalPathToProject, "project path forwarded"
+End If
 Check transport.Display = "DefaultDisplay|1280|720|0|False", "display registered"
 Glf_BcpSendEvent "smoke_test", Null
 Check transport.LastMessage = "trigger?name=smoke_test", "GLF event reaches standalone client"
@@ -61,21 +76,28 @@ Sub Check(condition, label)
     If Not condition Then WScript.Echo "FAIL " & label: WScript.Quit 1
 End Sub
 Function CreatePluginObject(name)
-    Check name = "BCP.Controller", "explicit native plugin name"
     If useMonitor Then
+        Check name = "BCP.Controller", "monitor always uses BCP, including production"
         Set CreatePluginObject = monitorTransport
     Else
+        pluginName = name
         Set CreatePluginObject = transport
     End If
 End Function
 Class Light
 End Class
 Class NativeTransport
-    Public Port, Godot, Project, Display, LastMessage, Disconnects
+    Public Port, Godot, Project, Display, LastMessage, Disconnects, Connection
     Private Sub Class_Initialize(): Disconnects = 0: End Sub
     Public Sub EnableLogging(): End Sub
     Public Sub Connect(value, executable, directory)
-        Port = value: Godot = executable: Project = directory
+        Port = value: Godot = executable: Project = directory: Connection = "project"
+    End Sub
+    Public Sub ConnectToBuild(value, pack)
+        Port = value: Project = pack: Connection = "build"
+    End Sub
+    Public Sub ConnectToDebug(value)
+        Port = value: Connection = "debug"
     End Sub
     Public Sub RegisterDisplay(name, width, height, id, style)
         Display = name & "|" & width & "|" & height & "|" & id & "|" & style

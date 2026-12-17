@@ -360,6 +360,7 @@ Dim bcpExeName : bcpExeName = CGameName & "_gmc"
 Dim bcpLocalPathToGodot : bcpLocalPathToGodot = ""
 Dim bcpLocalPathToProject : bcpLocalPathToProject = ""
 Dim bcpDebug : bcpDebug = False
+Dim glf_bcpTransportFactory : Set glf_bcpTransportFactory = Nothing
 Dim bcpDisplaySettings : Set bcpDisplaySettings = CreateObject("Scripting.Dictionary")
 Dim glf_monitor_player_vars : glf_monitor_player_vars = false
 Dim glf_BIP : glf_BIP = 0
@@ -3396,6 +3397,10 @@ Function Glf_CreateBcpController()
     If errorNumber <> 0 Then Err.Raise 513, "GLF BCP", "Include vpx-bcp.vbs before enabling BCP with vpx-glf-core.vbs."
     Set controller = factory()
     If controller.ApiVersion <> 1 Then Err.Raise 513, "GLF BCP", "GLF requires VPX BCP script API v1."
+    ' The optional table callback supplies a transport before the client connects.
+    If Not glf_bcpTransportFactory Is Nothing Then
+        Set controller.Transport = glf_bcpTransportFactory()
+    End If
     Set Glf_CreateBcpController = controller
 End Function
 

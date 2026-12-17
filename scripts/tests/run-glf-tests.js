@@ -29,13 +29,16 @@ const game = scripts(path.join(root,'src/game')).concat(scripts(path.join(root,'
 const temp = fs.mkdtempSync(path.join(os.tmpdir(),'example-glf-smoke-'));
 const combined = path.join(temp,'configuration.vbs');
 fs.writeFileSync(combined, framework+'\n'+game);
-const result = spawnSync('cscript.exe',['//nologo',path.join(__dirname,'glf-configuration-tests.vbs'),combined],{cwd:temp,encoding:'utf8',timeout:60000,maxBuffer:1024*1024});
-process.stdout.write(result.stdout || '');
-process.stderr.write(result.stderr || '');
-if (result.error || result.status !== 0 || !/^\d+ assertions; 0 failures\.$/m.test(result.stdout || '')) {
-  if (result.error) console.error(result.error.message);
-  console.error('Test source retained at '+combined);
-  process.exit(1);
+for (const scenario of ['development', 'debug', 'production']) {
+  console.log('Checking '+scenario);
+  const result = spawnSync('cscript.exe',['//nologo',path.join(__dirname,'glf-configuration-tests.vbs'),combined,scenario],{cwd:temp,encoding:'utf8',timeout:60000,maxBuffer:1024*1024});
+  process.stdout.write(result.stdout || '');
+  process.stderr.write(result.stderr || '');
+  if (result.error || result.status !== 0 || !/^\d+ assertions; 0 failures\.$/m.test(result.stdout || '')) {
+    if (result.error) console.error(result.error.message);
+    console.error('Test source retained at '+combined);
+    process.exit(1);
+  }
 }
 fs.unlinkSync(combined);
 fs.rmdirSync(temp);

@@ -1,10 +1,10 @@
 {
   "source": "vpx-glf/scripts/vpx-glf.vbs",
-  "upstreamSha256": "821fd116359c45d77dd99e2ba5af341c36c58bde1de83a11c9e04567a72bfb25",
-  "adaptedSha256": "0cc8383a9c346cd3d6d0b28e7367979b4d770ac150c37e52d84927f4519bccb1",
+  "upstreamSha256": "cfa446d85c2715c59f4d23d607e1fedd18ac3cef5893c93f17b281adc0560cd7",
+  "adaptedSha256": "d6710b87878698b56d601a1563f35e53aa06420d0a6b328df3046aa830214b43",
   "bcpApiVersion": 1,
   "adaptations": [
-    "native BCP construction",
+    "native BCP fallback and monitor construction; media transport selected by table factory",
     "native monitor message draining",
     "BCP enabled by default",
     "center nudge strength 2"

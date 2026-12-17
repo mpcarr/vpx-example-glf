@@ -9,13 +9,16 @@ function adaptGlfForExample(source) {
   if (!/^Class VpxBcpController\s*$/m.test(result) || !/^Class GlfVpxBcpController\s*$/m.test(result)) {
     throw new Error('Expected the full GLF bundle with standalone BCP and the GLF compatibility wrapper. Run npm run build in the GLF scripts directory first.');
   }
+  if (!result.includes('Set controller.Transport = glf_bcpTransportFactory()')) {
+    throw new Error('GLF must support glf_bcpTransportFactory for development/production plugin selection.');
+  }
   function replace(pattern, replacement, count, label) {
     const matches = result.match(pattern) || [];
     if (matches.length !== count) throw new Error(`${label}: expected ${count} locations, found ${matches.length}. Review the upstream integration before updating.`);
     result = result.replace(pattern, replacement);
   }
   replace(/CreateObject\("vpx_bcp_controller\.VpxBcpController"\)/g,
-    'CreatePluginObject("BCP.Controller")', 2, 'Native BCP construction');
+    'CreatePluginObject("BCP.Controller")', 2, 'Native BCP default and monitor construction');
   replace(/^([ \t]*)GetMessages = m_bcpController\.GetMessages[ \t]*$/gm,
     '$1GetMessages = BcpDrainMessages(m_bcpController)', 1, 'Native monitor receive adapter');
   replace(/Table1\.Option\("Glf Backbox Control Protocol", 0, 1, 1, 0, 0, Array\("Off", "On"\)\)/g,
@@ -38,7 +41,7 @@ function updateGlf(input) {
     upstreamSha256: hash(upstream),
     adaptedSha256: hash(adapted),
     bcpApiVersion: 1,
-    adaptations: ['native BCP construction', 'native monitor message draining', 'BCP enabled by default', 'center nudge strength 2'],
+    adaptations: ['native BCP fallback and monitor construction; media transport selected by table factory', 'native monitor message draining', 'BCP enabled by default', 'center nudge strength 2'],
   };
   fs.writeFileSync(path.join(target, 'glf.vbs'), adapted);
   fs.writeFileSync(path.join(target, 'version.json'), JSON.stringify(manifest, null, 2)+'\n');
