@@ -27,6 +27,7 @@ Sub Table1_Init
     End With
 
 	' GLF
+	ConfigureExampleBcp()
 	ConfigureGlfDevices()
     Glf_Init(Table1)
 
@@ -39,13 +40,6 @@ Sub Table1_Init
 
 	' Init VR things
 	InitVR()
-
-	' Init Display
-	bcpDisplaySettings.Add "name", "DefaultDisplay"
-	bcpDisplaySettings.Add "width", 1280
-	bcpDisplaySettings.Add "height", 720
-	bcpDisplaySettings.Add "id", 0
-	bcpDisplaySettings.Add "dmdstyle", False 'DMD Style = True, LCD = False
 
 End Sub
 

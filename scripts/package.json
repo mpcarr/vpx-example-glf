@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "build": "grunt concat:vpx",
     "test": "echo \"Error: no test specified\" && exit 1",
     "extract-vpx": "powershell -Command \"$gameName = Get-Content ../gamename.txt | Select-Object -First 1; vpxtool extract ../$gameName.vpx\"",
     "assemble-vpx": "powershell -Command \"$gameName = Get-Content ../gamename.txt | Select-Object -First 1; vpxtool assemble ../$gameName\"",
@@ -12,7 +13,8 @@
     "convert-shows": "node mpf-show-convert.js src/glf/yamlshows",
     "convert-shows-tokens": "node mpf-show-convert-tokens.js src/glf/yamlshows",
     "rename-project": "node rename-reset-project.js",
-    "update-glf": "curl -o ./src/glf/glf.vbs https://raw.githubusercontent.com/mpcarr/vpx-glf/refs/heads/main/scripts/vpx-glf.vbs"
+    "update-glf": "node update-glf.js",
+    "test:glf": "grunt concat:vpx && node tests/run-glf-tests.js"
   },
   "author": "",
   "license": "ISC",
